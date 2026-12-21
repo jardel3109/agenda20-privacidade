@@ -1044,19 +1044,35 @@ window.BONISSIMA_CATALOG = [
     "minQty": 1,
     "step": 1,
     "price": 13,
-    "options": [
+    "variantLabel": "Sabor",
+    "variants": [
       {
-        "label": "Sabor",
-        "choices": [
-          "Laranja",
-          "Laranja com acerola",
-          "Abacaxi",
-          "Abacaxi com hortelã",
-          "Morango",
-          "Maracujá",
-          "Uva"
-        ],
-        "optional": false
+        "name": "Laranja",
+        "price": 13
+      },
+      {
+        "name": "Laranja com acerola",
+        "price": 15
+      },
+      {
+        "name": "Abacaxi",
+        "price": 13
+      },
+      {
+        "name": "Abacaxi com hortelã",
+        "price": 13
+      },
+      {
+        "name": "Morango",
+        "price": 13
+      },
+      {
+        "name": "Maracujá",
+        "price": 15
+      },
+      {
+        "name": "Uva",
+        "price": 13
       }
     ],
     "notes": "Acréscimo de leite condensado é cobrado à parte; consultar o valor."
@@ -4203,7 +4219,14 @@ window.BONISSIMA_CATALOG = [
   const today = new Date();
   const todayString = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
 
-  function readCart(){try{const saved=JSON.parse(localStorage.getItem(STORAGE));return Array.isArray(saved)?saved.filter(c=>c&&c.pid&&typeof c.qty==='number'&&c.qty>0):[]}catch(e){return []}}
+  function readCart(){try{const saved=JSON.parse(localStorage.getItem(STORAGE));return Array.isArray(saved)?saved.filter(c=>c&&c.pid&&typeof c.qty==='number'&&c.qty>0).map(c=>{
+      if(c.pid==='l-043-suco-natural'){
+        const flavor=c.variant||c.options?.Sabor;
+        const choice=DATA.find(p=>p.id===c.pid)?.variants?.find(v=>v.name===flavor);
+        if(choice)c.price=choice.price;
+      }
+      return c;
+    }):[]}catch(e){return []}}
   function saveCart(){try{localStorage.setItem(STORAGE,JSON.stringify(state.cart))}catch(e){} }
   function categoryList(menu){return [...new Set(DATA.filter(p=>p.menu===menu).map(p=>p.cat))]}
   function priceFor(p,variant){return variant&&variant.price!=null?variant.price:p.price}
@@ -4271,7 +4294,7 @@ window.BONISSIMA_CATALOG = [
   function fillModal(p){
     state.selected=p;
     const variant=p.variants||[];
-    const variantFields=variant.length?`<label class="field"><span>Escolha o tamanho ou acabamento</span><select id="variantSelect">${variant.map(v=>`<option value="${esc(v.name)}">${esc(v.name)} · ${v.price!=null?esc(currency(v.price))+(v.unit==='kg'?'/kg':''):'Consultar'}</option>`).join('')}</select></label>`:'';
+    const variantFields=variant.length?`<label class="field"><span>${esc(p.variantLabel || "Escolha o tamanho ou acabamento")}</span><select id="variantSelect">${variant.map(v=>`<option value="${esc(v.name)}">${esc(v.name)} · ${v.price!=null?esc(currency(v.price))+(v.unit==='kg'?'/kg':''):'Consultar'}</option>`).join('')}</select></label>`:'';
     const options=(p.options||[]).map((op,i)=>`<label class="field"><span>${esc(op.label)}${op.optional?' (opcional)':''}</span><select data-option="${i}">${op.choices.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select></label>`).join('');
     const extra=p.customCake?`<details class="modal-extra"><summary>Complementos e decoração para bolos (opcional) ▾</summary><div class="modal-extra-content">${CAKE_EXTRAS.map((x,i)=>`<label><input type="checkbox" data-cake-extra="${i}"><span><strong>${esc(x[0])}</strong> — ${esc(x[1])}</span></label>`).join('')}<p>Valores e critérios de cobrança conforme páginas 9–10 do cardápio de encomendas. Não entram no subtotal: solicite confirmação de como são aplicados.</p></div></details>`:'';
     const source=`${p.menu==='lanches'?'Cardápio de lanches':'Cardápio de encomendas'} · página ${p.page}`;
